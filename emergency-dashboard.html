@@ -491,6 +491,7 @@ footer{max-width:1200px; margin:14px auto 0; padding:0 4px; display:flex; justif
   <div>מסמך פנימי · ללא נתוני מטופלים · לשימוש מרחב אשקלון בלבד</div>
   <div>נתונים נכונים ל־11/2026 · יש לעדכן עם כל שינוי בעלי תפקידים</div>
   <button class="btn-print" onclick="print()">הדפסה (תיק קשיח)</button>
+  <button class="btn-print" id="install-btn" onclick="triggerInstall()">📲 התקן / הורד לשימוש אופליין</button>
 </footer>
 
 </div><!-- /#app-shell -->
@@ -1978,6 +1979,45 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("sw.js").catch(()=>{});
   });
 }
+
+/* ================= PWA INSTALL (כפתור גלוי להורדה/התקנה לשימוש אופליין) ================= */
+let deferredInstallPrompt = null;
+function isStandaloneMode(){
+  return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+}
+function refreshInstallBtn(){
+  const btn = document.getElementById("install-btn");
+  if(!btn) return;
+  btn.hidden = isStandaloneMode();
+}
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  refreshInstallBtn();
+});
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  refreshInstallBtn();
+});
+async function triggerInstall(){
+  if(deferredInstallPrompt){
+    deferredInstallPrompt.prompt();
+    try{ await deferredInstallPrompt.userChoice; } catch(e){}
+    deferredInstallPrompt = null;
+    refreshInstallBtn();
+    return;
+  }
+  const ua = navigator.userAgent;
+  const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+  if(isIOS){
+    alert("להתקנה ב-iPhone/iPad:\n1. לחץ על כפתור השיתוף (ריבוע עם חץ למעלה) בסרגל הדפדפן\n2. בחר \"הוסף למסך הבית\"\n\nלאחר מכן האתר ייפתח כאפליקציה עצמאית ויעבוד גם בלי אינטרנט (על סמך מה שנטען בפעם האחרונה).");
+  } else if(isStandaloneMode()){
+    alert("האתר כבר מותקן כאפליקציה במכשיר הזה.");
+  } else {
+    alert("הדפדפן הזה לא מציג כרגע אפשרות התקנה אוטומטית — חפש סמל התקנה/הוספה בשורת הכתובת, או בתפריט הדפדפן (⋮) בחר \"התקן אפליקציה\" / \"הוסף למסך הבית\".\n\nבכל מקרה: הדפים והנתונים ששמורים כבר נטענו נשמרים אוטומטית לשימוש אופליין בדפדפן הזה גם בלי התקנה.");
+  }
+}
+refreshInstallBtn();
 </script>
 </body>
 </html>
